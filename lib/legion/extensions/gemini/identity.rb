@@ -11,7 +11,7 @@ module Legion
         def facing         = nil
         def capabilities   = %i[credentials]
 
-        def resolve(canonical_name: nil) # rubocop:disable Lint/UnusedMethodArgument
+        def resolve(**)
           nil
         end
 

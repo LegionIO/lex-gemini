@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.1.6] - 2026-12-16
+
+### Added
+- GCP Model Armor `check_content` runner using regional templates and OAuth bearer authentication (#4).
+- Native nested RAI, prompt-injection, malicious-URI, sensitive-data, CSAM, and virus-scan match reasons.
+- Fail-closed handling of incomplete evaluations, malformed responses, HTTP failures, and transport errors; HTTP-boundary regressions exercise the real runner and client.
+
+### Changed
+- Preserve credential-only resolver keyword calls without an unused-argument lint suppression.
+
 ## [0.1.5] - 2026-04-06
 
 ### Added

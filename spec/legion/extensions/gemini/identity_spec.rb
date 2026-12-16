@@ -20,6 +20,7 @@ RSpec.describe Legion::Extensions::Gemini::Identity do
   describe '.resolve' do
     it 'returns nil (credential-only)' do
       expect(described_class.resolve).to be_nil
+      expect(described_class.resolve(canonical_name: 'example-user')).to be_nil
     end
   end
 
