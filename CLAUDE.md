@@ -10,8 +10,8 @@ Legion Extension that connects LegionIO to Google Gemini API. Generate content, 
 
 **GitHub**: https://github.com/LegionIO/lex-gemini
 **License**: MIT
-**Version**: 0.1.5
-**Specs**: 88 examples (9 spec files)
+**Version**: 0.1.6
+**Specs**: Runner and client contracts under `spec/legion/extensions/gemini/`
 
 ## Architecture
 
@@ -23,13 +23,15 @@ Legion::Extensions::Gemini
 │   ├── Models           # list(api_key:, ...), get(api_key:, name:, ...)
 │   ├── Tokens           # count(api_key:, contents:, model:, ...)
 │   ├── Files            # upload(api_key:, file_path:, mime_type:, ...), list, get, delete
-│   └── CachedContents   # create(api_key:, model:, contents:, ...), list, get, update, delete
+│   ├── CachedContents   # create(api_key:, model:, contents:, ...), list, get, update, delete
+│   └── ModelArmor       # check_content(content:, project_id:, location:, template_id:, access_token:, **)
 └── Helpers/
     ├── Client           # Faraday-based HTTP client (class, instantiated per-request)
-    └── Usage            # usage normalization helpers
+    ├── Usage            # usage normalization helpers
+    └── ModelArmorClient # regional OAuth Model Armor HTTP client
 ```
 
-Unlike other extensions in this category, `Helpers::Client` is a **class** instantiated per-request. Each runner creates `Helpers::Client.new(api_key:, model:)` inline. No module-level `extend` is used in runners — runners call `Helpers::Client.new(...)` directly.
+Unlike other extensions in this category, `Helpers::Client` is a **class** instantiated per-request. Gemini API runners create `Helpers::Client.new(api_key:, model:)` inline. Model Armor uses the separate `Helpers::ModelArmorClient`, without a Gemini API key.
 
 `include Legion::Extensions::Helpers::Lex` guard: uses `if defined?(Legion::Extensions::Helpers::Lex)` (note: slightly different guard pattern from other extensions which use `const_defined?`).
 
@@ -41,6 +43,7 @@ Unlike other extensions in this category, `Helpers::Client` is a **class** insta
 - `Helpers::Client#handle_response` returns the raw body on success and `{ error: body, status: code }` on failure. All runners wrap the return value in `{ result: ... }`.
 - `gemini-2.0-flash` is the default model for Content, Tokens, and `Helpers::Client` initialization.
 - `gemini-embedding-exp` is the default model for Embeddings runners.
+- Model Armor uses current nested filter results, returns matched category/filter names, and raises on incomplete evaluations instead of returning a safe decision. HTTP error bodies and malformed JSON payloads are excluded from its error diagnostics.
 
 ## API Base URL
 
@@ -58,11 +61,11 @@ Unlike other extensions in this category, `Helpers::Client` is a **class** insta
 
 ```bash
 bundle install
-bundle exec rspec        # 88 examples
+bundle exec rspec
 bundle exec rubocop
 ```
 
 ---
 
 **Maintained By**: Matthew Iverson (@Esity)
-**Last Updated**: 2026-04-06
+**Last Updated**: 2026-12-16

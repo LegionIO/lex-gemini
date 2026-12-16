@@ -48,6 +48,9 @@ gem 'lex-gemini'
 - `update` - Update cached content expiration
 - `delete` - Delete cached content
 
+### Model Armor
+- `check_content` - Screen text using a GCP Model Armor template; returns `{ result: { blocked:, reasons:, provider: :gcp, raw: } }`
+
 ## Configuration
 
 Set your API key in your LegionIO settings:
@@ -93,6 +96,46 @@ tokens = client.count_tokens(
 puts tokens['totalTokens']
 ```
 
+## Model Armor
+
+Model Armor is a separate Google Cloud service, not Gemini generation safety settings.
+Enable its API and create a template in the requested region. Supply an OAuth access
+token with the `cloud-platform` scope and
+`modelarmor.templates.useToSanitizeUserPrompt` permission (for example, the
+`roles/modelarmor.user` role). A Gemini API key is not used.
+
+```ruby
+require 'legion/extensions/gemini'
+
+runner = Object.new.extend(Legion::Extensions::Gemini::Runners::ModelArmor)
+response = runner.check_content(
+  content: 'Text to screen',
+  project_id: 'example-project',
+  location: 'us-central1',
+  template_id: 'prompt-safety',
+  access_token: ENV.fetch('GOOGLE_ACCESS_TOKEN')
+)
+blocked = response.fetch(:result).fetch(:blocked)
+```
+
+Requests use the regional `:sanitizeUserPrompt` endpoint with a 10-second connection
+timeout and a 30-second request timeout, without retries or redirect following.
+`reasons` contains matched RAI category names (`dangerous`, `sexually_explicit`,
+`hate_speech`, `harassment`) or filter names such as `pi_and_jailbreak` and `sdp`.
+`raw` preserves the decoded provider response with symbol keys and may contain
+sensitive findings; do not log it indiscriminately.
+
+Only a successful, complete evaluation can return `blocked: false`. Partial or failed
+invocations raise even if the template allows partial failures. Invalid responses and
+HTTP failures raise `Legion::Extensions::Gemini::Helpers::ModelArmorClient::Error`;
+transport errors propagate. Callers must treat these failures as unavailable safety
+decisions, not permission to continue.
+
+The regression suite exercises the real runner, client, and JSON encoding with a
+Faraday HTTP test transport; it does not contact Google or prove live credentials.
+See Google's [regional request examples](https://docs.cloud.google.com/model-armor/sanitize-prompts-responses)
+and [response schema](https://docs.cloud.google.com/model-armor/reference/rest/v1/SanitizationResult).
+
 ## Dependencies
 
 - `faraday` >= 2.0 - HTTP client
@@ -111,7 +154,7 @@ puts tokens['totalTokens']
 
 ## Version
 
-0.1.5
+0.1.6
 
 ## License
 
